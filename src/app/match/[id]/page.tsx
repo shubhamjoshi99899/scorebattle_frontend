@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 import { EmptyState } from "@/components/common/EmptyState";
 import { SectionHeader } from "@/components/common/SectionHeader";
@@ -11,9 +12,10 @@ import { ScoreBoard } from "@/components/match/ScoreBoard";
 import { ScorecardTabs } from "@/components/match/ScorecardTabs";
 import { ScoreSummary } from "@/components/match/ScoreSummary";
 import { RoomCard } from "@/components/room/RoomCard";
-import { useLiveScore, useMatch, useScorecard } from "@/hooks/queries/useMatches";
+import { useMatchSummary } from "@/hooks/queries/useMatches";
 import { useRooms } from "@/hooks/queries/useRooms";
 import { useScoreSocket } from "@/lib/socket/useScoreSocket";
+import { isCompletedMatch, matchDetailHref } from "@/utils/match";
 
 function MatchDetailSkeleton() {
   return (
@@ -28,19 +30,24 @@ function MatchDetailSkeleton() {
 
 export default function MatchDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const matchId = params.id;
-  const matchQuery = useMatch(matchId);
-  const liveScoreQuery = useLiveScore(matchId);
-  const scorecardQuery = useScorecard(matchId);
+  const summaryQuery = useMatchSummary(matchId);
   const roomsQuery = useRooms();
+  const match = summaryQuery.data?.match;
 
-  useScoreSocket(matchId);
+  useScoreSocket(summaryQuery.data?.isLive ? matchId : "");
+  useEffect(() => {
+    if (match && isCompletedMatch(match)) {
+      router.replace(matchDetailHref(match));
+    }
+  }, [match, router]);
 
-  if (matchQuery.isLoading) {
+  if (summaryQuery.isLoading) {
     return <MatchDetailSkeleton />;
   }
 
-  if (matchQuery.isError || !matchQuery.data) {
+  if (summaryQuery.isError || !summaryQuery.data || !summaryQuery.data.match) {
     return (
       <main>
         <EmptyState
@@ -51,23 +58,32 @@ export default function MatchDetailPage() {
     );
   }
 
-  const match = matchQuery.data;
-  const liveScore = liveScoreQuery.data ?? null;
-  const scorecard = Array.isArray(scorecardQuery.data)
-    ? (scorecardQuery.data[0] ?? null)
-    : (scorecardQuery.data ?? null);
-  const relatedRooms = (roomsQuery.data ?? []).filter((room) => room.matchId === match.matchId);
+  if (isCompletedMatch(match)) {
+    return <MatchDetailSkeleton />;
+  }
+
+  const resolvedMatch = summaryQuery.data.match;
+  const liveScore = summaryQuery.data.liveScore ?? null;
+  const scorecard = Array.isArray(summaryQuery.data.scorecard)
+    ? (summaryQuery.data.scorecard[0] ?? null)
+    : (summaryQuery.data.scorecard ?? null);
+  const relatedRooms = (roomsQuery.data ?? []).filter((room) => room.matchId === resolvedMatch.matchId);
 
   return (
     <main className="space-y-5">
-      <ScoreBoard match={match} score={liveScore} />
+      <ScoreBoard match={resolvedMatch} score={liveScore} />
+      {summaryQuery.data.isStale ? (
+        <div className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning">
+          Score delayed. Refreshing latest data in the background.
+        </div>
+      ) : null}
       <LastEventBanner event={liveScore?.lastEvent} />
-      <ScoreSummary score={liveScore} />
+      <ScoreSummary match={resolvedMatch} score={liveScore} />
 
-      {scorecardQuery.isLoading ? (
+      {summaryQuery.isLoading ? (
         <Skeleton className="h-64 rounded-2xl" />
       ) : (
-        <ScorecardTabs matchId={match.matchId} scorecard={scorecard} />
+        <ScorecardTabs matchId={resolvedMatch.matchId} scorecard={scorecard} />
       )}
 
       <section className="space-y-3">

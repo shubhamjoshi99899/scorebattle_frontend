@@ -1,15 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 
+import { normalizeApiError } from "@/api/client/errors";
 import { getLiveScore } from "@/api/modules/matches.api";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/common/Skeleton";
 import { MatchList } from "@/components/match/MatchList";
-import { useMatches } from "@/hooks/queries/useMatches";
+import { useCurrentMatch, useGroupedMatches } from "@/hooks/queries/useMatches";
+import { useCurrentMatchStore } from "@/store/ui/currentMatch.store";
 import { useRooms } from "@/hooks/queries/useRooms";
 import type { LiveScore } from "@/types/match";
+import { normalizeMatchStatus } from "@/utils/match";
 import { queryKeys } from "@/utils/queryKeys";
 
 function HomePageSkeleton() {
@@ -31,15 +34,33 @@ function HomePageSkeleton() {
 }
 
 export default function HomePage() {
-  const matchesQuery = useMatches();
+  const currentMatchQuery = useCurrentMatch();
+  const matchesQuery = useGroupedMatches();
   const roomsQuery = useRooms();
+  const setCurrentMatchState = useCurrentMatchStore((state) => state.setCurrentMatchState);
+
+  useEffect(() => {
+    setCurrentMatchState({
+      type: currentMatchQuery.data?.type ?? "none",
+      summary: currentMatchQuery.data?.summary ?? null,
+      isLoading: currentMatchQuery.isLoading,
+      isRefreshing: currentMatchQuery.isFetching && !currentMatchQuery.isLoading,
+      error: currentMatchQuery.error ? normalizeApiError(currentMatchQuery.error) : null,
+    });
+  }, [
+    currentMatchQuery.data,
+    currentMatchQuery.error,
+    currentMatchQuery.isFetching,
+    currentMatchQuery.isLoading,
+    setCurrentMatchState,
+  ]);
 
   const liveMatchIds = useMemo(
     () =>
-      (matchesQuery.data ?? [])
-        .filter((match) => (match.status ?? "").toUpperCase() === "LIVE")
+      (matchesQuery.data?.live ?? [])
+        .filter((match) => normalizeMatchStatus(match.status) === "LIVE")
         .map((match) => match.matchId),
-    [matchesQuery.data],
+    [matchesQuery.data?.live],
   );
 
   const liveScoreQueries = useQueries({
@@ -69,11 +90,11 @@ export default function HomePage() {
     [roomsQuery.data],
   );
 
-  if (matchesQuery.isLoading) {
+  if (matchesQuery.isLoading && currentMatchQuery.isLoading) {
     return <HomePageSkeleton />;
   }
 
-  if (matchesQuery.isError) {
+  if (matchesQuery.isError && currentMatchQuery.isError) {
     return (
       <main>
         <EmptyState
@@ -86,22 +107,33 @@ export default function HomePage() {
     );
   }
 
-  const matches = matchesQuery.data ?? [];
-
   return (
     <main className="space-y-6">
-      {matches.length > 0 ? (
+      {currentMatchQuery.data?.type !== "none" || matchesQuery.data ? (
         <MatchList
-          matches={matches}
+          currentMatchType={currentMatchQuery.data?.type ?? "none"}
+          currentMatchSummary={currentMatchQuery.data?.summary ?? null}
+          groupedMatches={matchesQuery.data ?? null}
           liveScores={liveScores}
           roomCounts={roomCounts}
-          onRefresh={() => void Promise.all([matchesQuery.refetch(), roomsQuery.refetch()])}
-          refreshing={matchesQuery.isFetching || roomsQuery.isFetching}
+          onRefresh={() =>
+            void Promise.all([
+              matchesQuery.refetch(),
+              currentMatchQuery.refetch(),
+              roomsQuery.refetch(),
+            ])
+          }
+          refreshing={
+            currentMatchQuery.isFetching ||
+            matchesQuery.isFetching ||
+            roomsQuery.isFetching
+          }
+          isCurrentMatchRefreshing={currentMatchQuery.isFetching && !currentMatchQuery.isLoading}
         />
       ) : (
         <EmptyState
-          title="No matches available"
-          description="The backend returned no fixtures. Try refreshing once match data is ready."
+          title="No current match"
+          description="There is no live or upcoming featured match right now."
         />
       )}
     </main>

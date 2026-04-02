@@ -1,5 +1,6 @@
 import type { Match, MatchStatus } from "@/types/match";
 import type { Room } from "@/types/room";
+import { normalizeMatchStatus } from "@/utils/match";
 
 export function groupMatchesByStatus(matches: Match[]) {
   const groups: Record<"LIVE" | "UPCOMING" | "COMPLETED", Match[]> = {
@@ -9,7 +10,7 @@ export function groupMatchesByStatus(matches: Match[]) {
   };
 
   matches.forEach((match) => {
-    const key = (match.status ?? "UPCOMING").toUpperCase() as MatchStatus;
+    const key = normalizeMatchStatus(match.status) as MatchStatus;
     if (key === "LIVE" || key === "UPCOMING" || key === "COMPLETED") {
       groups[key].push(match);
       return;

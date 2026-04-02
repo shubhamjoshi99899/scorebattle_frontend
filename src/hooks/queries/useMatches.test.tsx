@@ -7,8 +7,13 @@ import { useMatches } from "@/hooks/queries/useMatches";
 const getMatchesMock = vi.fn();
 
 vi.mock("@/api/modules/matches.api", () => ({
+  getCurrentMatch: vi.fn(),
+  getGroupedMatches: vi.fn(),
   getMatches: (status?: string) => getMatchesMock(status),
   getMatch: vi.fn(),
+  getMatchSummary: vi.fn(),
+  getMatchHistory: vi.fn(),
+  getMatchHistoryDetail: vi.fn(),
   getLiveScore: vi.fn(),
   getScorecard: vi.fn(),
 }));

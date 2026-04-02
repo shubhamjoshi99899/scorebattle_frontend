@@ -59,6 +59,40 @@ export function useScoreSocket(
           updatedAt: normalized.updatedAt ?? new Date().toISOString(),
         }),
       );
+      queryClient.setQueryData(
+        queryKeys.matches.summary(matchId),
+        (previous:
+          | {
+              match: unknown;
+              liveScore: LiveScore | null;
+              scorecard: unknown;
+              history: unknown;
+              isLive: boolean;
+              isCompleted: boolean;
+              isStale: boolean;
+              lastUpdated: string | null;
+            }
+          | undefined) =>
+          previous
+            ? {
+                ...previous,
+                liveScore: {
+                  matchId,
+                  innings:
+                    normalized.innings.length > 0
+                      ? normalized.innings
+                      : previous.liveScore?.innings ?? [],
+                  summary: normalized.summary ?? previous.liveScore?.summary ?? null,
+                  status: normalized.status ?? previous.liveScore?.status ?? null,
+                  lastEvent: normalized.lastEvent ?? previous.liveScore?.lastEvent ?? null,
+                  updatedAt: normalized.updatedAt ?? new Date().toISOString(),
+                },
+                isLive: true,
+                isStale: false,
+                lastUpdated: normalized.updatedAt ?? new Date().toISOString(),
+              }
+            : previous,
+      );
       onUpdate?.(normalized);
     };
 

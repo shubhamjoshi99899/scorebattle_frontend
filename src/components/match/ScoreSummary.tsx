@@ -1,12 +1,17 @@
 import { Badge } from "@/components/common/Badge";
-import type { LiveScore } from "@/types/match";
+import type { LiveScore, Match } from "@/types/match";
 
 type ScoreSummaryProps = {
+  match?: Match | null;
   score: LiveScore | null;
 };
 
-export function ScoreSummary({ score }: ScoreSummaryProps) {
-  if (!score) {
+export function ScoreSummary({ match, score }: ScoreSummaryProps) {
+  const innings = score?.innings?.length ? score.innings : (match?.innings ?? []);
+  const summary = score?.summary ?? match?.scoreSummary ?? "No summary yet";
+  const badge = score?.status ?? match?.status ?? "LIVE";
+
+  if (!score && innings.length === 0 && !match?.scoreSummary) {
     return (
       <div className="card-surface rounded-2xl p-4 text-sm text-muted">
         Live score summary will appear here once data is available.
@@ -19,13 +24,13 @@ export function ScoreSummary({ score }: ScoreSummaryProps) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-text">Summary</h3>
-          <p className="mt-1 text-sm text-muted">{score.summary ?? "No summary yet"}</p>
+          <p className="mt-1 text-sm text-muted">{summary}</p>
         </div>
-        <Badge tone="info">{score.status ?? "LIVE"}</Badge>
+        <Badge tone="info">{badge}</Badge>
       </div>
 
       <div className="mt-4 grid gap-3">
-        {score.innings.map((inning, index) => (
+        {innings.map((inning, index) => (
           <div
             key={`${inning.battingTeam ?? "inning"}-${index}`}
             className="rounded-2xl bg-white/[0.03] px-4 py-3"

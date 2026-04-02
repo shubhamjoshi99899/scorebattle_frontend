@@ -4,6 +4,13 @@ export function normalizeApiError(
   error: unknown,
   fallbackMessage = "Something went wrong",
 ): AppError {
+  if (error instanceof Error) {
+    return {
+      message: error.message || fallbackMessage,
+      details: "cause" in error ? error.cause : undefined,
+    };
+  }
+
   if (
     error &&
     typeof error === "object" &&

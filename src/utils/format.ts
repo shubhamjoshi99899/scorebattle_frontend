@@ -7,6 +7,7 @@ export function formatMatchStatus(status?: MatchStatus | null) {
 export function formatTime(value?: string | null) {
   if (!value) return "TBD";
   return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
     hour: "numeric",
@@ -17,6 +18,23 @@ export function formatTime(value?: string | null) {
 export function formatCompactTime(value?: string | null) {
   if (!value) return "--";
   return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+export function formatIndianDateTime(value?: string | null, label?: string | null) {
+  if (label?.trim()) {
+    return `${label.trim()} IST`;
+  }
+
+  if (!value) return "TBD";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(value));
