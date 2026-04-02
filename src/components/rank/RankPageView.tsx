@@ -1,33 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { EmptyState } from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/common/Skeleton";
 import { usePointsTable } from "@/hooks/queries/usePointsTable";
+import { useTeamMetaStore } from "@/store/team/teamMeta.store";
+import type { TeamInfoDto } from "@/types/api/matches";
 import { useFiltersStore } from "@/store/ui/filters.store";
+import { normalizeTeamName, teamCode, teamHref, teamTileStyle } from "@/utils/team";
 
 const seasons = [2026, 2025, 2024, 2023];
-
-function teamCode(team?: string | null, shortName?: string | null) {
-  const source = shortName ?? team ?? "IPL";
-  return source
-    .split(" ")
-    .map((part) => part[0] ?? "")
-    .join("")
-    .slice(0, 3)
-    .toUpperCase();
-}
-
-function teamTileStyle(code: string) {
-  if (code.includes("KKR")) return "bg-[linear-gradient(180deg,#2c3342,#171b24)] text-white";
-  if (code.includes("SRH")) return "bg-[linear-gradient(180deg,#ffae4d,#f97316)] text-[#301300]";
-  if (code.includes("RR")) return "bg-[linear-gradient(180deg,#ec9ad1,#d946ef)] text-[#2f0935]";
-  if (code.includes("RCB")) return "bg-[linear-gradient(180deg,#ff7e72,#ef4444)] text-[#320606]";
-  if (code.includes("CSK")) return "bg-[linear-gradient(180deg,#ffe66d,#facc15)] text-[#3f2d00]";
-  if (code.includes("MI")) return "bg-[linear-gradient(180deg,#6aa8ff,#2563eb)] text-[#031936]";
-  return "bg-[linear-gradient(180deg,#4b5563,#1f2937)] text-white";
-}
 
 export function RankPageView() {
   const seasonYear = useFiltersStore((state) => state.seasonYear);
@@ -37,6 +21,8 @@ export function RankPageView() {
   const resolvedYear =
     seasonMode === "CURRENT" ? seasons[0] : seasonYear === seasons[0] ? seasons[1] : seasonYear;
   const tableQuery = usePointsTable(resolvedYear);
+  const bySlug = useTeamMetaStore((state) => state.bySlug);
+  const byName = useTeamMetaStore((state) => state.byName);
   const rows = tableQuery.data ?? [];
   const leader = rows[0] ?? null;
   const hotStreak = rows[3] ?? rows[1] ?? leader;
@@ -46,9 +32,50 @@ export function RankPageView() {
   }, leader);
 
   const previousSeasons = useMemo(() => seasons.slice(1), []);
+  const resolveTeamMeta = (
+    team?: { slug?: string | null; name?: string | null; shortName?: string | null } | null,
+    fallback?: string | null,
+  ): TeamInfoDto | null => {
+    const slug = (team?.slug ?? "").trim().toLowerCase();
+    if (slug && bySlug[slug]) {
+      return bySlug[slug];
+    }
+
+    const nameKey = normalizeTeamName(team?.name ?? team?.shortName ?? fallback);
+    if (nameKey && byName[nameKey]) {
+      return byName[nameKey];
+    }
+
+    return team ?? null;
+  };
+  const leaderTeam = resolveTeamMeta(leader?.teamMeta, leader?.team);
+  const hotStreakTeam = resolveTeamMeta(hotStreak?.teamMeta, hotStreak?.team);
+  const dominantTeam = resolveTeamMeta(dominant?.teamMeta, dominant?.team);
 
   return (
-    <main className="space-y-6">
+    <main className="space-y-5">
+      <section className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-12 w-12 items-center justify-center">
+            <span className="absolute left-3 top-1 h-8 w-2 -rotate-45 rounded-full bg-[#2563eb]" />
+            <span className="absolute left-7 top-0 h-3 w-3 rounded-full bg-[#5f93ff]" />
+            <span className="absolute left-5 top-7 h-2 w-2 rounded-full bg-[#2563eb]" />
+          </div>
+          <div>
+            <h1 className="text-[1.6rem] font-black tracking-tight text-white sm:text-[1.8rem]">
+              Points Table
+            </h1>
+            <p className="text-[0.8rem] text-muted">
+              Season {resolvedYear} standings and momentum.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[radial-gradient(circle_at_top,#406080,#112237)] text-[0.65rem] font-black text-white ring-1 ring-inset ring-white/10">
+          IPL
+        </div>
+      </section>
+
       <div className="rounded-[28px] bg-white/[0.03] p-2">
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -57,7 +84,7 @@ export function RankPageView() {
               setSeasonMode("CURRENT");
               setSeasonYear(seasons[0]);
             }}
-            className={`rounded-[20px] px-4 py-4 text-base font-semibold transition duration-200 ${
+            className={`rounded-[20px] px-4 py-3 text-[0.92rem] font-semibold transition duration-200 ${
               seasonMode === "CURRENT"
                 ? "bg-white/[0.08] text-white"
                 : "text-muted hover:bg-white/[0.05] hover:text-text"
@@ -73,7 +100,7 @@ export function RankPageView() {
                 setSeasonYear(seasons[1]);
               }
             }}
-            className={`rounded-[20px] px-4 py-4 text-base font-semibold transition duration-200 ${
+            className={`rounded-[20px] px-4 py-3 text-[0.92rem] font-semibold transition duration-200 ${
               seasonMode === "PREVIOUS"
                 ? "bg-white/[0.08] text-white"
                 : "text-muted hover:bg-white/[0.05] hover:text-text"
@@ -91,7 +118,7 @@ export function RankPageView() {
               key={year}
               type="button"
               onClick={() => setSeasonYear(year)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition duration-200 ${
+              className={`rounded-full px-4 py-2 text-[0.8rem] font-semibold transition duration-200 ${
                 resolvedYear === year
                   ? "bg-[#133f83] text-[#89b7ff]"
                   : "bg-white/[0.05] text-muted"
@@ -120,22 +147,31 @@ export function RankPageView() {
 
       {!tableQuery.isLoading && !tableQuery.isError && leader ? (
         <>
-          <section className="relative overflow-hidden rounded-[30px] bg-[linear-gradient(180deg,#0f4fa5,#123e7a)] px-6 py-7 shadow-[0_28px_60px_rgba(6,24,52,0.42)]">
+          <section className="relative overflow-hidden rounded-[30px] bg-[linear-gradient(180deg,#0f4fa5,#123e7a)] px-5 py-6 shadow-[0_28px_60px_rgba(6,24,52,0.42)]">
             <div className="absolute right-[-30px] top-[-42px] h-44 w-32 rounded-[34px] bg-white/18" />
-            <p className="relative text-xs font-black uppercase tracking-[0.34em] text-[#8bb2ef]">
+            <p className="relative text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#8bb2ef]">
               Current Leader
             </p>
-            <div className="relative mt-5 grid grid-cols-[78px_1fr] items-end gap-5">
+            <div className="relative mt-4 grid grid-cols-[68px_1fr] items-end gap-4">
               <div
-                className={`flex h-[78px] w-[78px] items-center justify-center rounded-[22px] text-xl font-black shadow-[0_16px_30px_rgba(0,0,0,0.28)] ${teamTileStyle(teamCode(leader.team, leader.teamMeta?.shortName))}`}
+                className={`flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-[20px] text-lg font-black shadow-[0_16px_30px_rgba(0,0,0,0.28)] ${teamTileStyle(teamCode(leaderTeam, leader?.team))}`}
               >
-                {teamCode(leader.team, leader.teamMeta?.shortName)}
+                {leaderTeam?.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={leaderTeam.logoUrl} alt={leaderTeam.name ?? leader?.team ?? "Leader"} className="h-10 w-10 object-contain" />
+                ) : (
+                  teamCode(leaderTeam, leader?.team)
+                )}
               </div>
               <div>
-                <h1 className="text-[2.2rem] font-black uppercase italic leading-[0.92] tracking-tight text-white">
-                  {leader.team ?? leader.teamMeta?.name ?? "League Leader"}
-                </h1>
-                <p className="mt-3 text-lg font-semibold text-[#b5cbef]">
+                <Link
+                  href={teamHref(leaderTeam, leader?.team)}
+                  prefetch
+                  className="text-[1.8rem] font-black uppercase italic leading-[0.92] tracking-tight text-white transition duration-200 hover:text-[#d7e7ff] sm:text-[2rem]"
+                >
+                  {leaderTeam?.name ?? leader?.team ?? "League Leader"}
+                </Link>
+                <p className="mt-2 text-[0.95rem] font-semibold text-[#b5cbef]">
                   Played: {leader.matches ?? 0} &nbsp; Pts: {leader.points ?? 0}
                 </p>
               </div>
@@ -143,7 +179,7 @@ export function RankPageView() {
           </section>
 
           <section className="overflow-hidden rounded-[30px] card-surface">
-            <div className="grid grid-cols-[52px_1.3fr_40px_40px_40px_72px_54px] border-b border-white/[0.06] px-5 py-5 text-[0.72rem] font-black uppercase tracking-[0.2em] text-muted">
+            <div className="grid grid-cols-[46px_1.3fr_32px_32px_32px_62px_44px] border-b border-white/[0.06] px-4 py-4 text-[0.62rem] font-black uppercase tracking-[0.14em] text-muted">
               <span>Pos</span>
               <span>Team</span>
               <span>P</span>
@@ -155,14 +191,15 @@ export function RankPageView() {
 
             <div>
               {rows.map((row, index) => {
-                const code = teamCode(row.team, row.teamMeta?.shortName);
+                const teamMeta = resolveTeamMeta(row.teamMeta, row.team);
+                const code = teamCode(teamMeta, row.team);
                 const inTopFour = index < 4;
                 const nrr = row.nrr ?? 0;
 
                 return (
                   <article
                     key={`${row.team ?? code}-${index}`}
-                    className={`grid grid-cols-[52px_1.3fr_40px_40px_40px_72px_54px] items-center px-5 py-5 text-sm ${
+                    className={`grid grid-cols-[46px_1.3fr_32px_32px_32px_62px_44px] items-center px-4 py-4 text-[0.82rem] ${
                       inTopFour
                         ? "bg-[#0d1a12] text-white"
                         : "border-t border-white/[0.06] text-white/92"
@@ -174,30 +211,39 @@ export function RankPageView() {
                           inTopFour ? "bg-accent" : "bg-white/0"
                         }`}
                       />
-                      <span className="text-[1.65rem] font-black tracking-tight">
+                      <span className="text-[1.35rem] font-black tracking-tight">
                         {row.position ?? index + 1}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.08] text-xs font-black text-white">
-                        {code}
+                      <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/[0.08] text-[0.62rem] font-black text-white">
+                        {teamMeta?.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={teamMeta.logoUrl} alt={teamMeta.name ?? row.team ?? code} className="h-4.5 w-4.5 object-contain" />
+                        ) : (
+                          code
+                        )}
                       </div>
-                      <span className="text-[1.05rem] font-semibold">
-                        {row.teamMeta?.shortName ?? code}
-                      </span>
+                      <Link
+                        href={teamHref(teamMeta, row.team)}
+                        prefetch
+                        className="text-[0.92rem] font-semibold transition duration-200 hover:text-accent"
+                      >
+                        {teamMeta?.shortName ?? code}
+                      </Link>
                     </div>
-                    <span className="text-base font-semibold">{row.matches ?? 0}</span>
-                    <span className="text-base font-semibold">{row.wins ?? 0}</span>
-                    <span className="text-base font-semibold">{row.losses ?? 0}</span>
+                    <span className="text-[0.9rem] font-semibold">{row.matches ?? 0}</span>
+                    <span className="text-[0.9rem] font-semibold">{row.wins ?? 0}</span>
+                    <span className="text-[0.9rem] font-semibold">{row.losses ?? 0}</span>
                     <span
-                      className={`text-base font-bold ${
+                      className={`text-[0.88rem] font-bold ${
                         nrr >= 0 ? "text-[#4ade80]" : "text-danger"
                       }`}
                     >
                       {nrr > 0 ? "+" : ""}
                       {nrr.toFixed(3)}
                     </span>
-                    <span className="text-right text-[1.9rem] font-black tracking-tight">
+                    <span className="text-right text-[1.45rem] font-black tracking-tight">
                       {row.points ?? 0}
                     </span>
                   </article>
@@ -206,47 +252,55 @@ export function RankPageView() {
             </div>
           </section>
 
-          <section className="rounded-[28px] border border-accent/40 bg-white/[0.03] p-5 shadow-[inset_4px_0_0_0_#00c853]">
-            <p className="text-sm font-black uppercase tracking-[0.24em] text-[#d8d8d1]">
+          <section className="rounded-[28px] border border-accent/40 bg-white/[0.03] p-4.5 shadow-[inset_4px_0_0_0_#00c853]">
+            <p className="text-[0.8rem] font-black uppercase tracking-[0.16em] text-[#d8d8d1]">
               Qualification
             </p>
-            <div className="mt-4 flex gap-3 text-base leading-7 text-[#c6c7c9]">
+            <div className="mt-3 flex gap-3 text-[0.92rem] leading-6 text-[#c6c7c9]">
               <span className="mt-2 h-3 w-3 rounded-full bg-accent" />
               <p>Teams 1 to 4 qualify for the Playoffs (Qualifier 1, Eliminator).</p>
             </div>
           </section>
 
           <section className="space-y-4">
-            <h2 className="text-[1.7rem] font-black uppercase tracking-tight text-white">
+            <h2 className="text-[1.35rem] font-black uppercase tracking-tight text-white">
               Rising Momentum
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <article className="rounded-[28px] border border-[#ff8f86] bg-white/[0.03] p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#ff8f86]">
+                  <p className="text-[0.78rem] font-black uppercase tracking-[0.14em] text-[#ff8f86]">
                     Hot Streak
                   </p>
                   <span className="text-lg text-[#ff8f86]">↗</span>
                 </div>
-                <h3 className="mt-6 text-2xl font-black tracking-tight text-white">
-                  {hotStreak?.teamMeta?.shortName ?? teamCode(hotStreak?.team)}
-                </h3>
-                <p className="mt-4 text-base leading-7 text-muted">
+                <Link
+                  href={teamHref(hotStreakTeam, hotStreak?.team)}
+                  prefetch
+                  className="mt-5 block text-[1.55rem] font-black tracking-tight text-white transition duration-200 hover:text-[#ffb4ae]"
+                >
+                  {hotStreakTeam?.shortName ?? teamCode(hotStreakTeam, hotStreak?.team)}
+                </Link>
+                <p className="mt-3 text-[0.92rem] leading-6 text-muted">
                   {(hotStreak?.team ?? "This side")} are pushing toward the top four with a points pace of {hotStreak?.points ?? 0}.
                 </p>
               </article>
 
               <article className="rounded-[28px] border border-[#5f93ff] bg-white/[0.03] p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-black uppercase tracking-[0.2em] text-[#5f93ff]">
+                  <p className="text-[0.78rem] font-black uppercase tracking-[0.14em] text-[#5f93ff]">
                     Dominant
                   </p>
                   <span className="text-lg text-[#5f93ff]">✦</span>
                 </div>
-                <h3 className="mt-6 text-2xl font-black tracking-tight text-white">
-                  {dominant?.teamMeta?.shortName ?? teamCode(dominant?.team)}
-                </h3>
-                <p className="mt-4 text-base leading-7 text-muted">
+                <Link
+                  href={teamHref(dominantTeam, dominant?.team)}
+                  prefetch
+                  className="mt-5 block text-[1.55rem] font-black tracking-tight text-white transition duration-200 hover:text-[#adc8ff]"
+                >
+                  {dominantTeam?.shortName ?? teamCode(dominantTeam, dominant?.team)}
+                </Link>
+                <p className="mt-3 text-[0.92rem] leading-6 text-muted">
                   Highest net run rate so far: {((dominant?.nrr ?? 0) > 0 ? "+" : "")}
                   {(dominant?.nrr ?? 0).toFixed(3)}.
                 </p>

@@ -4,9 +4,15 @@ import type { PointsTableRowDto } from "@/types/api/pointsTable";
 export async function getPointsTableByYear(year: number) {
   try {
     return await httpClient.get<PointsTableRowDto[]>(
-      `/ipl/${year}/points-table`,
+      `/points-table/${year}`,
     );
   } catch {
-    return httpClient.get<PointsTableRowDto[]>("/points-table");
+    try {
+      return await httpClient.get<PointsTableRowDto[]>(
+        `/ipl/${year}/points-table`,
+      );
+    } catch {
+      return httpClient.get<PointsTableRowDto[]>("/points-table");
+    }
   }
 }

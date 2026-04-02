@@ -9,18 +9,30 @@ import {
 import { useState } from "react";
 
 import { normalizeApiError } from "@/api/client/errors";
+import { TeamsStoreBootstrap } from "@/providers/TeamsStoreBootstrap";
 import { logger } from "@/utils/logger";
+
+function logQueryError(prefix: "[query:error]" | "[mutation:error]", error: unknown) {
+  const normalized = normalizeApiError(error);
+  const parts = [
+    prefix,
+    normalized.message,
+    normalized.status ? `(status: ${normalized.status})` : "",
+    normalized.code ? `(code: ${normalized.code})` : "",
+  ].filter(Boolean);
+
+  logger.error(parts.join(" "));
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
         queryCache: new QueryCache({
-          onError: (error) => logger.error("[query:error]", normalizeApiError(error)),
+          onError: (error) => logQueryError("[query:error]", error),
         }),
         mutationCache: new MutationCache({
-          onError: (error) =>
-            logger.error("[mutation:error]", normalizeApiError(error)),
+          onError: (error) => logQueryError("[mutation:error]", error),
         }),
         defaultOptions: {
           queries: {
@@ -36,5 +48,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       }),
   );
 
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <TeamsStoreBootstrap />
+      {children}
+    </QueryClientProvider>
+  );
 }
