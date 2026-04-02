@@ -27,7 +27,7 @@ For frontend integration, read from the `data` field.
 ## Recommended Frontend Data Flow
 
 1. Load `GET /ipl/teams` once at app startup and cache it in frontend state.
-2. Use `GET /matches` for match listing.
+2. Use `GET /matches?view=grouped` for the home/store match listing.
 3. Use `GET /matches/:matchId` for match details.
 4. Use `GET /matches/:matchId/score` for live score screens.
 5. Use `GET /matches/:matchId/scorecard` for scorecard tabs.
@@ -72,7 +72,7 @@ Recommended usage:
 
 ### GET `/matches`
 
-Returns all persisted IPL matches.
+Returns all persisted IPL matches in sorted order.
 
 Optional query:
 
@@ -80,6 +80,7 @@ Optional query:
 /matches?status=LIVE
 /matches?status=UPCOMING
 /matches?status=COMPLETED
+/matches?view=grouped
 ```
 
 Example match fields:
@@ -108,6 +109,45 @@ Example match fields:
 Frontend note:
 
 - `teamA.name` and `teamB.name` can be joined with `/ipl/teams` to resolve logo URLs if needed
+- default flat response is sorted as: `LIVE`, `today`, `tomorrow`, future upcoming, then latest completed matches
+
+### GET `/matches?view=grouped`
+
+Returns grouped match buckets for frontend store usage.
+
+Example shape:
+
+```json
+{
+  "status": "success",
+  "data": {
+    "live": [],
+    "today": [],
+    "tomorrow": [],
+    "upcomingByDate": [
+      {
+        "date": "2026-04-02",
+        "matches": []
+      }
+    ],
+    "completedByDate": [
+      {
+        "date": "2026-03-30",
+        "matches": []
+      }
+    ]
+  },
+  "timestamp": "2026-03-31T12:00:00.000Z"
+}
+```
+
+Recommended frontend usage:
+
+- use `live` for live strips/cards
+- use `today` for today sections
+- use `tomorrow` for tomorrow sections
+- render `upcomingByDate` as datewise future fixtures
+- render `completedByDate` as datewise results/history
 
 ### GET `/matches/:matchId`
 

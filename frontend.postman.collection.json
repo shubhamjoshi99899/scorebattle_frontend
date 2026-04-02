@@ -15,12 +15,36 @@
       "value": "replace-with-match-id"
     },
     {
+      "key": "completedMatchId",
+      "value": "replace-with-completed-match-id"
+    },
+    {
       "key": "status",
       "value": "LIVE"
     },
     {
+      "key": "matchesView",
+      "value": "grouped"
+    },
+    {
       "key": "year",
       "value": "2026"
+    },
+    {
+      "key": "teamSlug",
+      "value": "chennai-super-kings"
+    },
+    {
+      "key": "include",
+      "value": "team,pointsTable,counts"
+    },
+    {
+      "key": "newsCategory",
+      "value": "latest"
+    },
+    {
+      "key": "newsSlug",
+      "value": "replace-with-news-slug"
     }
   ],
   "item": [
@@ -45,6 +69,297 @@
       ]
     },
     {
+      "name": "Frontend Store APIs",
+      "item": [
+        {
+          "name": "Get Home Payload",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "home"
+              ]
+            },
+            "description": "Returns the home screen payload with live, today, tomorrow, future fixtures, completed results, top teams, and featured results."
+          }
+        },
+        {
+          "name": "Get Current Match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/current-match",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "current-match"
+              ]
+            },
+            "description": "Returns the current live match summary if available, otherwise the nearest upcoming match summary."
+          }
+        },
+        {
+          "name": "Get Fixtures Payload",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/fixtures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "fixtures"
+              ]
+            },
+            "description": "Returns frontend fixtures buckets: live, today, tomorrow, and future datewise fixtures."
+          }
+        },
+        {
+          "name": "Get Results Payload",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "results"
+              ]
+            },
+            "description": "Returns completed matches grouped datewise for results screens."
+          }
+        },
+        {
+          "name": "Get Team Profile By Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/teams/{{teamSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teams",
+                "{{teamSlug}}"
+              ]
+            },
+            "description": "Returns a team profile payload with team metadata, points table row, squad, playoff matches, and related fixtures/results."
+          }
+        },
+        {
+          "name": "Get Match Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "summary"
+              ]
+            },
+            "description": "Returns a unified match detail payload with match basics, stored live score, resolved score fallback, scorecard, and completed history when available."
+          }
+        },
+        {
+          "name": "Get Resolved Match Score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches/{{matchId}}/score-resolved",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches",
+                "{{matchId}}",
+                "score-resolved"
+              ]
+            },
+            "description": "Returns the frontend-safe resolved score payload for a match using live_scores, current_match_details, match_history, and direct score fallback."
+          }
+        }
+      ]
+    },
+    {
+      "name": "News",
+      "item": [
+        {
+          "name": "Get Latest News Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Returns the unified IPL news feed from stored Mongo data, mixing official IPL highlights and external IPL coverage."
+          }
+        },
+        {
+          "name": "Get Featured News",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/featured?limit=6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "featured"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "Returns featured IPL stories for hero cards and editorial rails."
+          }
+        },
+        {
+          "name": "Get Highlights Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/highlights?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "highlights"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Returns official IPL highlights and video-first stories for the highlights carousel."
+          }
+        },
+        {
+          "name": "Get News Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "categories"
+              ]
+            },
+            "description": "Returns the supported news categories that frontend can use for tabs and filters."
+          }
+        },
+        {
+          "name": "Get News By Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/categories/{{newsCategory}}?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "categories",
+                "{{newsCategory}}"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Returns IPL news for one category such as latest, injury, transfer, stats, editor-pick, highlight, match-report, or preview."
+          }
+        },
+        {
+          "name": "Get News By Team",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/teams/{{teamSlug}}?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "teams",
+                "{{teamSlug}}"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Returns stored IPL news filtered to a team slug, useful for team detail screens and team-specific tabs."
+          }
+        },
+        {
+          "name": "Get News Article By Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news/{{newsSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news",
+                "{{newsSlug}}"
+              ]
+            },
+            "description": "Returns a single stored news article by slug for a detail screen or deep link."
+          }
+        }
+      ]
+    },
+    {
       "name": "Matches",
       "item": [
         {
@@ -61,7 +376,30 @@
                 "matches"
               ]
             },
-            "description": "Returns all persisted IPL matches."
+            "description": "Returns all persisted IPL matches in frontend-friendly sorted order: live first, then today, tomorrow, upcoming dates, and completed matches."
+          }
+        },
+        {
+          "name": "Get Matches Grouped For Home Store",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matches?view={{matchesView}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matches"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "{{matchesView}}"
+                }
+              ]
+            },
+            "description": "Returns grouped match buckets for frontend store usage: `live`, `today`, `tomorrow`, `upcomingByDate`, and `completedByDate`."
           }
         },
         {
@@ -156,6 +494,46 @@
       ]
     },
     {
+      "name": "Match History",
+      "item": [
+        {
+          "name": "Get All Completed Match History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/match-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "match-history"
+              ]
+            },
+            "description": "Returns stored completed match results from the public match history collection."
+          }
+        },
+        {
+          "name": "Get Completed Match History By Match ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/match-history/{{completedMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "match-history",
+                "{{completedMatchId}}"
+              ]
+            },
+            "description": "Returns one completed match result by match id from the public match history API."
+          }
+        }
+      ]
+    },
+    {
       "name": "IPL Data",
       "item": [
         {
@@ -231,6 +609,100 @@
               ]
             },
             "description": "Returns the master IPL teams collection including `logoUrl`. Frontend can use this as the canonical team metadata source."
+          }
+        },
+        {
+          "name": "Get IPL Teams Master Store By Year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipl/{{year}}/teams/master?include={{include}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ipl",
+                "{{year}}",
+                "teams",
+                "master"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "{{include}}"
+                }
+              ]
+            },
+            "description": "Returns a filtered store-friendly team master payload. Supported query params: `include=team,pointsTable,squad,playoffs,counts`, `teamSlug`, `teamName`, `role`, `nationality`, `squadLimit`."
+          }
+        },
+        {
+          "name": "Get One Team Master Store By Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipl/{{year}}/teams/master?teamSlug={{teamSlug}}&include=team,pointsTable,squad,counts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ipl",
+                "{{year}}",
+                "teams",
+                "master"
+              ],
+              "query": [
+                {
+                  "key": "teamSlug",
+                  "value": "{{teamSlug}}"
+                },
+                {
+                  "key": "include",
+                  "value": "team,pointsTable,squad,counts"
+                }
+              ]
+            },
+            "description": "Returns a single team-focused store payload for the selected season."
+          }
+        },
+        {
+          "name": "Get Team Squad Slice",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipl/{{year}}/teams/master?teamSlug={{teamSlug}}&include=squad,counts&nationality=Indian&squadLimit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ipl",
+                "{{year}}",
+                "teams",
+                "master"
+              ],
+              "query": [
+                {
+                  "key": "teamSlug",
+                  "value": "{{teamSlug}}"
+                },
+                {
+                  "key": "include",
+                  "value": "squad,counts"
+                },
+                {
+                  "key": "nationality",
+                  "value": "Indian"
+                },
+                {
+                  "key": "squadLimit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Returns a reduced squad-only payload for frontend slices like Indian players, overseas players, or role-based squad views."
           }
         },
         {
