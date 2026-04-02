@@ -8,6 +8,7 @@ type RoomHeaderProps = {
   credits: number;
   joined: boolean;
   isJoining?: boolean;
+  joinLabel?: string;
   onJoin: () => void;
 };
 
@@ -16,6 +17,7 @@ export function RoomHeader({
   credits,
   joined,
   isJoining = false,
+  joinLabel,
   onJoin,
 }: RoomHeaderProps) {
   return (
@@ -46,7 +48,7 @@ export function RoomHeader({
           onClick={onJoin}
           className="mt-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-[#05130a]"
         >
-          {isJoining ? "Joining..." : "Join Room"}
+          {isJoining ? "Joining..." : joinLabel ?? "Join Room"}
         </button>
       ) : null}
     </div>

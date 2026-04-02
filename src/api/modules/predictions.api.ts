@@ -1,5 +1,6 @@
 import type { LeaderboardEntryDto } from "@/types/api/leaderboard";
 import type { ProfileDto } from "@/types/api/profile";
+import { readAuthSession } from "@/lib/auth/session";
 import type { Prediction, Room, RoomParticipant } from "@/types/room";
 
 type CreateRoomPayload = {
@@ -24,15 +25,15 @@ type SubmitPredictionPayload = {
 
 const now = () => new Date().toISOString();
 
-const currentUser: ProfileDto = {
-  id: "u-me",
-  name: "You",
-  avatarSeed: "you",
+const hostUser: ProfileDto = {
+  id: "u-host",
+  name: "Ravi S.",
+  avatarSeed: "ravi",
   credits: 260,
 };
 
-const mockUsers: RoomParticipant[] = [
-  { id: currentUser.id, name: currentUser.name, avatarSeed: currentUser.avatarSeed, credits: currentUser.credits, joinedAt: now() },
+let mockUsers: RoomParticipant[] = [
+  { id: hostUser.id, name: hostUser.name, avatarSeed: hostUser.avatarSeed, credits: hostUser.credits, joinedAt: now() },
   { id: "u-1", name: "Aarav", avatarSeed: "aarav", credits: 210, joinedAt: now() },
   { id: "u-2", name: "Maya", avatarSeed: "maya", credits: 188, joinedAt: now() },
   { id: "u-3", name: "Rohan", avatarSeed: "rohan", credits: 175, joinedAt: now() },
@@ -42,6 +43,34 @@ const mockUsers: RoomParticipant[] = [
   { id: "u-7", name: "Dev", avatarSeed: "dev", credits: 134, joinedAt: now() },
   { id: "u-8", name: "Anika", avatarSeed: "anika", credits: 121, joinedAt: now() },
 ];
+
+function requireCurrentProfile() {
+  const user = readAuthSession()?.user ?? null;
+
+  if (!user) {
+    throw new Error("Authentication required");
+  }
+
+  return user;
+}
+
+function ensureRoomParticipant(profile: ProfileDto) {
+  const existing = mockUsers.find((user) => user.id === profile.id);
+  if (existing) {
+    return existing;
+  }
+
+  const participant: RoomParticipant = {
+    id: profile.id,
+    name: profile.name,
+    avatarSeed: profile.avatarSeed,
+    credits: profile.credits,
+    joinedAt: now(),
+  };
+
+  mockUsers = [participant, ...mockUsers];
+  return participant;
+}
 
 function buildLeaderboard(
   participants: RoomParticipant[],
@@ -99,11 +128,11 @@ function createFixture(
 
 // TODO: Replace this in-memory data with real room endpoints once available.
 let rooms: Room[] = [
-  createFixture({ id: "room-a1", matchId: "ipl-001", matchLabel: "MI vs CSK", gameType: "LAST_DIGIT", predictionMode: "STANDARD", entryCredits: 20, maxPlayers: 10, status: "OPEN", result: null, createdAt: now(), participantIds: ["u-me", "u-1", "u-2"] }),
-  createFixture({ id: "room-a2", matchId: "ipl-001", matchLabel: "MI vs CSK", gameType: "FINAL_SCORE", predictionMode: "RANGE", entryCredits: 50, maxPlayers: 8, status: "LIVE", result: null, createdAt: now(), participantIds: ["u-me", "u-3", "u-4", "u-5"] }),
+  createFixture({ id: "room-a1", matchId: "ipl-001", matchLabel: "MI vs CSK", gameType: "LAST_DIGIT", predictionMode: "STANDARD", entryCredits: 20, maxPlayers: 10, status: "OPEN", result: null, createdAt: now(), participantIds: ["u-host", "u-1", "u-2"] }),
+  createFixture({ id: "room-a2", matchId: "ipl-001", matchLabel: "MI vs CSK", gameType: "FINAL_SCORE", predictionMode: "RANGE", entryCredits: 50, maxPlayers: 8, status: "LIVE", result: null, createdAt: now(), participantIds: ["u-host", "u-3", "u-4", "u-5"] }),
   createFixture({ id: "room-b1", matchId: "ipl-002", matchLabel: "RCB vs KKR", gameType: "WICKETS", predictionMode: "STANDARD", entryCredits: 30, maxPlayers: 6, status: "LOCKED", result: null, createdAt: now(), participantIds: ["u-1", "u-2", "u-6", "u-7"] }),
-  createFixture({ id: "room-c1", matchId: "ipl-003", matchLabel: "GT vs SRH", gameType: "FINAL_SCORE", predictionMode: "RANGE", entryCredits: 25, maxPlayers: 12, status: "OPEN", result: null, createdAt: now(), participantIds: ["u-me", "u-8"] }),
-  createFixture({ id: "room-d1", matchId: "ipl-004", matchLabel: "RR vs DC", gameType: "LAST_DIGIT", predictionMode: "STANDARD", entryCredits: 15, maxPlayers: 10, status: "COMPLETED", createdAt: now(), participantIds: ["u-me", "u-2", "u-3", "u-4"], result: { finalOutcome: "Last digit 7", winnerName: "You", creditsWon: 60, resolvedPrediction: "7" } }),
+  createFixture({ id: "room-c1", matchId: "ipl-003", matchLabel: "GT vs SRH", gameType: "FINAL_SCORE", predictionMode: "RANGE", entryCredits: 25, maxPlayers: 12, status: "OPEN", result: null, createdAt: now(), participantIds: ["u-host", "u-8"] }),
+  createFixture({ id: "room-d1", matchId: "ipl-004", matchLabel: "RR vs DC", gameType: "LAST_DIGIT", predictionMode: "STANDARD", entryCredits: 15, maxPlayers: 10, status: "COMPLETED", createdAt: now(), participantIds: ["u-host", "u-2", "u-3", "u-4"], result: { finalOutcome: "Last digit 7", winnerName: "Ravi S.", creditsWon: 60, resolvedPrediction: "7" } }),
   createFixture({ id: "room-e1", matchId: "ipl-005", matchLabel: "PBKS vs LSG", gameType: "WICKETS", predictionMode: "STANDARD", entryCredits: 40, maxPlayers: 8, status: "LIVE", result: null, createdAt: now(), participantIds: ["u-5", "u-6", "u-7", "u-8"] }),
 ];
 
@@ -116,6 +145,9 @@ export async function getRoom(roomId: string) {
 }
 
 export async function createRoom(payload: CreateRoomPayload) {
+  const currentUser = requireCurrentProfile();
+  ensureRoomParticipant(currentUser);
+
   const room = createFixture({
     id: `room-${Math.random().toString(36).slice(2, 7)}`,
     matchId: payload.matchId,
@@ -135,6 +167,9 @@ export async function createRoom(payload: CreateRoomPayload) {
 }
 
 export async function joinRoom(payload: JoinRoomPayload) {
+  const currentUser = requireCurrentProfile();
+  const participant = ensureRoomParticipant(currentUser);
+
   rooms = rooms.map((room) => {
     if (
       room.id !== payload.roomId ||
@@ -143,7 +178,7 @@ export async function joinRoom(payload: JoinRoomPayload) {
       return room;
     }
 
-    const nextParticipants = [...room.participants, mockUsers[0]];
+    const nextParticipants = [...room.participants, participant];
     return {
       ...room,
       participants: nextParticipants,
@@ -180,5 +215,5 @@ export async function submitPrediction(payload: SubmitPredictionPayload) {
 }
 
 export function getCurrentProfile() {
-  return currentUser;
+  return readAuthSession()?.user ?? null;
 }

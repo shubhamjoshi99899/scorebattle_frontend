@@ -9,6 +9,8 @@ type PredictionGridProps = {
   room: Room;
   currentUserId: string;
   isSubmitting?: boolean;
+  requiresAuth?: boolean;
+  requiresSetup?: boolean;
   onSubmit: (value: string) => void;
 };
 
@@ -16,6 +18,8 @@ export function PredictionGrid({
   room,
   currentUserId,
   isSubmitting = false,
+  requiresAuth = false,
+  requiresSetup = false,
   onSubmit,
 }: PredictionGridProps) {
   const [selectedValue, setSelectedValue] = useState("");
@@ -27,7 +31,13 @@ export function PredictionGrid({
     <div className="card-surface rounded-2xl p-4">
       <h3 className="text-sm font-semibold text-text">Make your prediction</h3>
       <p className="mt-1 text-sm text-muted">
-        {lockedPrediction ? "Prediction locked" : "Pick one option and lock it in."}
+        {lockedPrediction
+          ? "Prediction locked"
+          : requiresAuth
+            ? "Sign in with Google to submit a prediction."
+            : requiresSetup
+              ? "Finish your setup to unlock predictions."
+              : "Pick one option and lock it in."}
       </p>
 
       <div
@@ -57,12 +67,16 @@ export function PredictionGrid({
 
       <button
         type="button"
-        disabled={!selectedValue || Boolean(lockedPrediction) || isSubmitting}
+        disabled={Boolean(lockedPrediction) || isSubmitting || (!selectedValue && !requiresAuth && !requiresSetup)}
         onClick={() => onSubmit(selectedValue)}
         className="mt-4 w-full rounded-full bg-accent px-4 py-3 text-sm font-semibold text-[#05130a] disabled:opacity-50"
       >
         {lockedPrediction
           ? `Locked: ${lockedPrediction.value}`
+          : requiresAuth
+            ? "Sign in to Predict"
+            : requiresSetup
+              ? "Finish Setup"
           : isSubmitting
             ? "Submitting..."
             : "Lock Prediction"}

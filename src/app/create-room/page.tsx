@@ -4,9 +4,11 @@ import type { Route } from "next";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AuthRequiredCard } from "@/components/auth/AuthRequiredCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { Skeleton } from "@/components/common/Skeleton";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { useCreateRoom } from "@/hooks/mutations/useCreateRoom";
 import { useMatches } from "@/hooks/queries/useMatches";
 import { type Match } from "@/types/match";
@@ -20,6 +22,7 @@ const mockMatches: Match[] = [
 
 export default function CreateRoomPage() {
   const router = useRouter();
+  const session = useAuthSession();
   const matchesQuery = useMatches();
   const createRoomMutation = useCreateRoom();
   const [matchId, setMatchId] = useState("ipl-001");
@@ -55,6 +58,30 @@ export default function CreateRoomPage() {
         <EmptyState
           title="No matches available"
           description="Create room is waiting for match fixtures to be available."
+        />
+      </main>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main>
+        <AuthRequiredCard
+          title="Create rooms with your account"
+          description="Sign in with Google to host prediction rooms and invite your friends."
+          nextPath="/create-room"
+        />
+      </main>
+    );
+  }
+
+  if (!session.user.setupComplete) {
+    return (
+      <main>
+        <AuthRequiredCard
+          title="Finish setup to create rooms"
+          description="Pick your squad and complete your profile before hosting a room."
+          nextPath="/auth/setup?next=/create-room"
         />
       </main>
     );

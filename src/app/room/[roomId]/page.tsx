@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
 import { EmptyState } from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -9,12 +9,13 @@ import { PredictionGrid } from "@/components/room/PredictionGrid";
 import { ResultCard } from "@/components/room/ResultCard";
 import { RoomHeader } from "@/components/room/RoomHeader";
 import { RoomLeaderboard } from "@/components/room/RoomLeaderboard";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { useCreatePrediction } from "@/hooks/mutations/useCreatePrediction";
 import { useJoinRoom } from "@/hooks/mutations/useJoinRoom";
 import { useLiveScore, useMatch } from "@/hooks/queries/useMatches";
-import { useProfile } from "@/hooks/queries/useProfile";
 import { useRoom } from "@/hooks/queries/useRooms";
 import { useScoreSocket } from "@/lib/socket/useScoreSocket";
+import { authLoginHref, authSetupHref } from "@/utils/auth";
 
 function RoomPageSkeleton() {
   return (
@@ -28,10 +29,11 @@ function RoomPageSkeleton() {
 }
 
 export default function RoomDetailPage() {
+  const router = useRouter();
   const params = useParams<{ roomId: string }>();
   const roomId = params.roomId;
+  const session = useAuthSession();
   const roomQuery = useRoom(roomId);
-  const profileQuery = useProfile("u-me");
   const joinRoomMutation = useJoinRoom();
   const predictionMutation = useCreatePrediction();
 
@@ -59,7 +61,7 @@ export default function RoomDetailPage() {
   const room = roomQuery.data;
   const match = matchQuery.data ?? null;
   const score = scoreQuery.data ?? null;
-  const profile = profileQuery.data;
+  const profile = session?.user ?? null;
   const roomUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/room/${room.id}`
@@ -77,7 +79,20 @@ export default function RoomDetailPage() {
         credits={profile?.credits ?? 0}
         joined={joined}
         isJoining={joinRoomMutation.isPending}
-        onJoin={() => joinRoomMutation.mutate({ roomId: room.id })}
+        joinLabel={!session ? "Sign in to join" : !profile?.setupComplete ? "Finish setup" : undefined}
+        onJoin={() => {
+          if (!session) {
+            router.push(authLoginHref(`/room/${room.id}`));
+            return;
+          }
+
+          if (!profile?.setupComplete) {
+            router.push(authSetupHref(`/room/${room.id}`));
+            return;
+          }
+
+          joinRoomMutation.mutate({ roomId: room.id });
+        }}
       />
 
       <section className="card-surface rounded-2xl p-4">
@@ -104,21 +119,33 @@ export default function RoomDetailPage() {
 
       <PredictionGrid
         room={room}
-        currentUserId={profile?.id ?? "u-me"}
+        currentUserId={profile?.id ?? ""}
         isSubmitting={predictionMutation.isPending}
-        onSubmit={(value) =>
+        requiresAuth={!session}
+        requiresSetup={Boolean(session && !profile?.setupComplete)}
+        onSubmit={(value) => {
+          if (!session) {
+            router.push(authLoginHref(`/room/${room.id}`));
+            return;
+          }
+
+          if (!profile?.setupComplete) {
+            router.push(authSetupHref(`/room/${room.id}`));
+            return;
+          }
+
           predictionMutation.mutate({
             roomId: room.id,
-            userId: profile?.id ?? "u-me",
-            userName: profile?.name ?? "You",
+            userId: profile.id,
+            userName: profile.name,
             value,
-          })
-        }
+          });
+        }}
       />
 
       <RoomLeaderboard
         entries={room.leaderboard}
-        currentUserId={profile?.id ?? "u-me"}
+        currentUserId={profile?.id ?? ""}
       />
 
       {room.status === "COMPLETED" ? (
